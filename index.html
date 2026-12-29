@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Calculator</title>
+<style>
+  body { margin: 0; padding-top: 50px; background: #dee7e4; font-family: Arial, sans-serif; }
+  .calculator {
+    width: 280px; margin: auto; padding: 15px;
+    background: #1f3a3d; border-radius: 10px;
+    display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px;
+  }
+  #display {
+    grid-column: span 4; min-width: 0; height: 56px; padding: 0 10px;
+    font-size: 26px; text-align: right;
+  }
+  button { height: 50px; font-size: 20px; cursor: pointer; }
+  .wide { grid-column: span 2; }
+</style>
+</head>
+<body>
+
+<div class="calculator">
+  <input type="text" id="display" readonly aria-label="Result">
+
+  <button class="wide" onclick="clearAll()">C</button>
+  <button onclick="backspace()" aria-label="Backspace">⌫</button>
+  <button onclick="press('÷')">÷</button>
+
+  <button onclick="press('7')">7</button>
+  <button onclick="press('8')">8</button>
+  <button onclick="press('9')">9</button>
+  <button onclick="press('×')">×</button>
+
+  <button onclick="press('4')">4</button>
+  <button onclick="press('5')">5</button>
+  <button onclick="press('6')">6</button>
+  <button onclick="press('-')">-</button>
+
+  <button onclick="press('1')">1</button>
+  <button onclick="press('2')">2</button>
+  <button onclick="press('3')">3</button>
+  <button onclick="press('+')">+</button>
+
+  <button class="wide" onclick="press('0')">0</button>
+  <button onclick="press('.')">.</button>
+  <button onclick="calculate()">=</button>
+</div>
+
+<script>
+  const display = document.getElementById('display');
+  const operators = '+-×÷';
+
+  function press(value) {
+    if (display.value === 'Error') clearAll();
+    const last = display.value.slice(-1);
+
+    if (operators.includes(value)) {
+      // Only a minus sign can start a calculation
+      if (display.value === '' && value !== '-') return;
+      // A new operator replaces the previous one
+      if (last && operators.includes(last)) backspace();
+    }
+
+    // Only one decimal point per number
+    if (value === '.' && /\.\d*$/.test(display.value)) return;
+
+    display.value += value;
+  }
+
+  function clearAll() {
+    display.value = '';
+  }
+
+  function backspace() {
+    if (display.value === 'Error') clearAll();
+    display.value = display.value.slice(0, -1);
+  }
+
+  function calculate() {
+    if (display.value === '' || display.value === 'Error') return;
+
+    const expression = display.value
+      .replace(/×/g, '*')
+      .replace(/÷/g, '/')
+      .replace(/(^|[^\d.])0+(?=\d)/g, '$1'); // remove leading zeros
+
+    try {
+      const result = Function('return ' + expression)();
+      // Rounding avoids answers like 0.30000000000000004
+      display.value = Number.isFinite(result) ? Number(result.toPrecision(12)) : 'Error';
+    } catch {
+      display.value = 'Error';
+    }
+  }
+
+  // Keyboard support
+  document.addEventListener('keydown', (e) => {
+    if (/^[0-9.+-]$/.test(e.key)) press(e.key);
+    else if (e.key === '*') press('×');
+    else if (e.key === '/') press('÷');
+    else if (e.key === 'Enter' || e.key === '=') calculate();
+    else if (e.key === 'Backspace') backspace();
+    else if (e.key === 'Escape') clearAll();
+    else return;
+    e.preventDefault();
+  });
+</script>
+
+</body>
+</html>
